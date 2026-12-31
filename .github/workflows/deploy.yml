@@ -1,9 +1,10 @@
-name: Deploy documentation
+name: Deploy redirects
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,12 +15,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      # The build stops here, and the published site stays as it is, unless
+      # every destination exists on the main branch of yorishiro-proxy.
+      - uses: actions/checkout@v4
         with:
-          python-version: "3.12"
+          repository: usk6666/yorishiro-proxy
+          ref: main
+          path: yorishiro-proxy
 
-      - name: Install dependencies
-        run: pip install mkdocs-material
+      - name: Check destinations and build
+        run: python3 build.py --check yorishiro-proxy --out site
 
-      - name: Build and deploy
-        run: mkdocs gh-deploy --force
+      # A normal commit on top of gh-pages, so the old site stays in its history.
+      - name: Publish
+        run: |
+          git fetch origin gh-pages:refs/remotes/origin/gh-pages
+          git worktree add --detach published origin/gh-pages
+          cd published
+          git rm -rq .
+          cp -a ../site/. .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "already published"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Replace the documentation site with redirects"
+          git push origin HEAD:gh-pages

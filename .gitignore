@@ -1,4 +1,4 @@
 site/
+published/
+yorishiro-proxy/
 __pycache__/
-*.pyc
-.cache/
