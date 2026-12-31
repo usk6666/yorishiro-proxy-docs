@@ -1,0 +1,16 @@
+name: Verify redirects
+
+# Run by hand after the redirects are published and before archiving: opens
+# every page of the old site and the destination it names.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py --verify https://usk6666.github.io/yorishiro-proxy-docs
